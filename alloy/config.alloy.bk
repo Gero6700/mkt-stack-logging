@@ -1,0 +1,62 @@
+local.file_match "mikrotik_files" {
+    path_targets = [{"__path__" = "/var/log/mikrotik/*.log"}]
+}
+
+loki.source.file "mikrotik_logs" {
+    targets       = local.file_match.mikrotik_files.targets
+    forward_to    = [loki.process.process_logs.receiver]
+    tail_from_end = false
+}
+
+loki.process "process_logs" {
+    forward_to = [loki.write.endpoint.receiver]
+
+    // 1. Extraemos la base de forma robusta.
+    // Buscamos la fecha, luego el dispositivo y el resto es el "content".
+    // Usamos \\s+ para soportar el doble espacio de MikroTik (ej: Feb  5).
+    stage.regex {
+        expression = "^(?P<time>\\S+\\s+\\d+\\s+\\d+:\\d+:\\d+)\\s+(?P<device>\\S+)\\s+(?P<content>.*)$"
+    }
+
+    // 2. FILTRO ANTI-RUIDO (Ansible)
+    stage.drop {
+        source = "content"
+        expression = ".*ansible_shr.*"
+    }
+
+    // 3. EXTRAER EVENT_TYPE (Opcional)
+    // Si la línea tiene [Algo], se guarda en event_type. Si no, queda vacío.
+    stage.regex {
+        source     = "content"
+        expression = "\\[(?P<event_type>[^\\]]+)\\]"
+    }
+
+    // 4. EXTRAER TOPICS (Opcional)
+    // Busca palabras separadas por comas seguidas de dos puntos (ej: system,info:)
+    // Se asegura de saltarse los corchetes si existen.
+    stage.regex {
+        source     = "content"
+        expression = "(?:\\[.*\\]\\s+)?(?P<topics>[\\w,!-]+):"
+    }
+
+    // 5. Mapeo de etiquetas
+    stage.static_labels {
+        values = {
+            job = "mikrotik_logs",
+        }
+    }
+
+    stage.labels {
+        values = {
+            device     = "device",
+            event_type = "event_type",
+            topics     = "topics",
+        }
+    }
+}
+
+loki.write "endpoint" {
+    endpoint {
+        url = "http://loki:3100/loki/api/v1/push"
+    }
+}

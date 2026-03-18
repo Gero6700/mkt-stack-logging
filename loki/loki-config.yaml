@@ -1,0 +1,52 @@
+auth_enabled: false
+
+ingester:
+  chunk_idle_period: 3m
+  chunk_max_bytes: 999999
+  chunk_retain_period: 1m
+  max_chunk_age: 1h
+  max_streams_matching_max_bytes: 6
+  max_streams_per_user: 10000
+  lifecycler:
+    ring:
+      kvstore:
+        store: inmemory
+      replication_factor: 1
+
+limits_config:
+  enforce_metric_name: false
+  reject_old_samples: true
+  reject_old_samples_max_age: 168h
+  ingestion_rate_mb: 50
+  ingestion_burst_size_mb: 75
+  retention_period: 4380h
+
+schema_config:
+  configs:
+    - from: 2024-01-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+server:
+  http_listen_port: 3100
+  log_level: info
+  log_format: json
+
+storage_config:
+  filesystem:
+    directory: /loki/chunks
+  index_cache_validity: 5m
+  tsdb_shipper:
+    active_index_directory: /loki/tsdb-index
+    cache_location: /loki/tsdb-cache
+
+chunk_store_config:
+  max_look_back_period: 4380h
+
+table_manager:
+  retention_deletes_enabled: true
+  retention_period: 4380h0m0s

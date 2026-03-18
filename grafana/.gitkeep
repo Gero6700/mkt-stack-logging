@@ -1,0 +1,3 @@
+# Grafana data directory
+# Este directorio se crea automáticamente por Docker
+# Los datos persistentes se almacenan en el volumen "grafana-data"
