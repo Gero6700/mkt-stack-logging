@@ -1,6 +1,8 @@
+name: mkt-stack
+
 services:
   syslog-ng:
-    image: lscr.io/linuxserver/syslog-ng:latest
+    image: lscr.io/linuxserver/syslog-ng:4.11.0
     container_name: syslog-ng
     entrypoint: ["syslog-ng", "-F", "-f", "/etc/syslog-ng/syslog-ng.conf"]
     ports:
@@ -11,7 +13,7 @@ services:
     restart: unless-stopped
 
   alloy:
-    image: grafana/alloy:latest
+    image: grafana/alloy:v1.19.2
     container_name: alloy
     user: root
     command: run --server.http.listen-addr=0.0.0.0:12345 /etc/alloy/config.alloy
@@ -25,7 +27,7 @@ services:
       - syslog-ng
 
   loki:
-    image: grafana/loki:latest
+    image: grafana/loki:3.7.7
     container_name: loki
     command: -config.file=/etc/loki/local-config.yaml
     volumes:
@@ -36,7 +38,7 @@ services:
     restart: unless-stopped
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.2.2
     container_name: grafana
     ports:
       - "3000:3000"
@@ -49,7 +51,7 @@ services:
       - GF_SERVER_ROOT_URL=${GF_SERVER_ROOT_URL:-http://localhost:3000}
 
       # Configuración SMTP (alertas por email)
-      - GF_SMTP_ENABLED=${GF_SMTP_ENABLED:-true}
+      - GF_SMTP_ENABLED=${GF_SMTP_ENABLED:-false}
       - GF_SMTP_HOST=${GF_SMTP_HOST}
       - GF_SMTP_PORT=${GF_SMTP_PORT:-587}
       - GF_SMTP_USER=${GF_SMTP_USER}

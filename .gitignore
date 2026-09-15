@@ -1,0 +1,6 @@
+# Variables de entorno reales (credenciales SMTP, contraseña de Grafana...)
+.env
+
+# Backups sueltos que se puedan generar al editar la configuración a mano
+*.bak
+*.orig

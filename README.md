@@ -1,6 +1,18 @@
 # MKT-Stack: Sistema de Logging y Monitoreo para MikroTik
 
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Grafana](https://img.shields.io/badge/grafana-13.2.2-orange)
+![Loki](https://img.shields.io/badge/loki-3.7.7-F5A623)
+![Alloy](https://img.shields.io/badge/alloy-v1.19.2-blueviolet)
+![syslog--ng](https://img.shields.io/badge/syslog--ng-4.11.0-2496ED)
+
 Un stack completo de logging, procesamiento y visualización diseñado para centralizar y analizar registros de dispositivos MikroTik en tiempo real usando Docker.
+
+> Verificado end-to-end el 2026-09-15: `compose.yaml` fija las versiones de
+> imagen de arriba porque `loki-config.yaml` usaba opciones que las
+> versiones `:latest` actuales de Loki ya no soportan (rompía el arranque).
+> También se ajustó `syslog-ng.conf` para preservar el hostname real que
+> envía cada MikroTik (`keep_hostname`) en vez de sobrescribirlo por DNS.
 
 ## 📋 Descripción General
 
@@ -246,8 +258,8 @@ Timestamp: 2024-02-05T14:23:45Z
 Para agregar/cambiar filtros, edita `alloy/config.alloy`:
 1. Cambia el regex para extraer otros campos
 2. Agrega `stage.drop` para descartar más logs
-3. Reinicia Alloy: `docker-compose restart alloy`
-4. Verifica en logs: `docker-compose logs -f alloy`
+3. Reinicia Alloy: `docker compose restart alloy`
+4. Verifica en logs: `docker compose logs -f alloy`
 
 ### 3. **Loki**
 Base de datos de series temporales especializada en logs. Almacena logs estructurados con índices eficientes.
@@ -291,8 +303,8 @@ Interfaz visual y de alertas. Se conecta a Loki para visualizar logs y crear das
 
 ### 1. Clonar el repositorio
 ```bash
-git clone <repo-url>
-cd mkt-stack
+git clone https://github.com/Gero6700/mkt-stack-logging.git
+cd mkt-stack-logging
 ```
 
 ### 2. Configurar variables de entorno
@@ -317,7 +329,7 @@ El archivo `.env` está protegido en `.gitignore` - **NUNCA será versionado en 
 ### 3. Iniciar el stack
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
 Esto levanta los 4 servicios leyendo automáticamente las variables de `.env`:
@@ -363,8 +375,8 @@ En tu dispositivo MikroTik, envía logs vía syslog al servidor. Usa el puerto q
 ## 📁 Estructura de Carpetas
 
 ```
-mkt-stack/
-├── docker-compose.yml         # Orquestación de servicios
+mkt-stack-logging/
+├── compose.yaml               # Orquestación de servicios
 ├── .env                        # Variables de entorno (NUNCA en Git)
 ├── .env.example                # Plantilla de variables
 ├── .gitignore                  # Exclusiones para Git
@@ -419,12 +431,12 @@ stage.labels {
 
 **Reinicia Alloy para que los cambios tomen efecto:**
 ```bash
-docker-compose restart alloy
+docker compose restart alloy
 ```
 
 **Verifica que funciona:**
 ```bash
-docker-compose logs -f alloy | grep -i "regex\|drop\|label"
+docker compose logs -f alloy | grep -i "regex\|drop\|label"
 ```
 
 ---
@@ -436,7 +448,7 @@ Para evitar que el volumen de logs crezca sin límite, se incluye configuración
 **Archivo:** `/etc/logrotate.d/mikrotik-logs` (en el host)
 
 ```bash
-# Ruta donde syslog-ng guarda los logs mapeados en docker-compose
+# Ruta donde syslog-ng guarda los logs mapeados en compose.yaml
 /var/lib/docker/volumes/mkt-stack_shared-logs/_data/*.log {
     size 250M
     rotate 5
@@ -508,23 +520,23 @@ El archivo `.env` contiene credenciales SMTP y contraseñas:
 
 ### Ver logs de los contenedores
 ```bash
-docker-compose logs -f syslog-ng
-docker-compose logs -f alloy
-docker-compose logs -f loki
-docker-compose logs -f grafana
+docker compose logs -f syslog-ng
+docker compose logs -f alloy
+docker compose logs -f loki
+docker compose logs -f grafana
 ```
 
 ### Verificar que los filtros funcionan
 
 **1. Ver logs de Alloy en tiempo real:**
 ```bash
-docker-compose logs -f alloy
+docker compose logs -f alloy
 ```
 Busca mensajes de "processing" o errores de parsing.
 
 **2. Verificar archivos que genera syslog-ng:**
 ```bash
-docker-compose exec syslog-ng ls -lh /var/log/mikrotik/
+docker compose exec syslog-ng ls -lh /var/log/mikrotik/
 cat /var/lib/docker/volumes/mkt-stack_shared-logs/_data/MK-MAIN.log | tail -50
 ```
 
@@ -549,9 +561,9 @@ curl -s "http://localhost:3100/loki/api/v1/label/device/values" | jq .
 ### Los logs no aparecen en Grafana
 
 **Checklist:**
-1. ✅ MikroTik envía logs: `docker-compose logs syslog-ng | grep -i "accepted\|udp"`
+1. ✅ MikroTik envía logs: `docker compose logs syslog-ng | grep -i "accepted\|udp"`
 2. ✅ Se crean archivos: `ls -la /var/lib/docker/volumes/mkt-stack_shared-logs/_data/`
-3. ✅ Alloy lee cambios: `docker-compose logs alloy | grep -i "tailing\|new"`
+3. ✅ Alloy lee cambios: `docker compose logs alloy | grep -i "tailing\|new"`
 4. ✅ Loki recibe datos: `curl http://localhost:3100/loki/ready`
 5. ✅ Datasource Loki en Grafana funciona: Settings → Data sources → elige Loki → "Test"
 
@@ -567,10 +579,10 @@ curl -s "http://localhost:3100/loki/api/v1/label/device/values" | jq .
 ls -la /var/lib/docker/volumes/mkt-stack_shared-logs/_data/
 
 # Reinicia syslog-ng
-docker-compose restart syslog-ng
+docker compose restart syslog-ng
 
 # Verifica logs de error
-docker-compose logs syslog-ng
+docker compose logs syslog-ng
 ```
 
 ---
@@ -590,7 +602,7 @@ docker-compose logs syslog-ng
    limits_config:
      retention_period: 2160h  # 3 meses en lugar de 6
    ```
-   Luego: `docker-compose restart loki`
+   Luego: `docker compose restart loki`
 
 3. Usa filtros DROP más agresivos en Alloy para descartar logs innecesarios
 
@@ -603,13 +615,13 @@ docker-compose logs syslog-ng
 **Verificación:**
 ```bash
 # Muestra la configuración actual
-docker-compose exec alloy cat /etc/alloy/config.alloy
+docker compose exec alloy cat /etc/alloy/config.alloy
 
 # Reinicia para cargar cambios
-docker-compose restart alloy
+docker compose restart alloy
 
 # Verifica que Alloy no tiene errores
-docker-compose logs alloy
+docker compose logs alloy
 ```
 
 ---
@@ -623,7 +635,7 @@ docker-compose logs alloy
 **Solución:**
 1. Extrae un log de ejemplo:
    ```bash
-   docker-compose exec syslog-ng tail -1 /var/log/mikrotik/MK-MAIN.log
+   docker compose exec syslog-ng tail -1 /var/log/mikrotik/MK-MAIN.log
    ```
 
 2. Prueba el regex contra ese log (online tools como regex101.com)
@@ -643,13 +655,13 @@ docker-compose logs alloy
 
 ### Limpiar volumes (⚠️ borra datos)
 ```bash
-docker-compose down -v
+docker compose down -v
 ```
 
 ### Actualizar imágenes
 ```bash
-docker-compose pull
-docker-compose up -d
+docker compose pull
+docker compose up -d
 ```
 
 ### Aumentar retención de Loki (cambiar a 12 meses)
@@ -675,6 +687,6 @@ limits_config:
 Para problemas o mejoras, abre un issue o PR en el repositorio.
 
 **Stack creado para:** Monitoreo centralizado de dispositivos MikroTik
-**Versión:** 1.0
-**Última actualización:** 2026-03-18
+**Versión:** 1.1
+**Última actualización:** 2026-09-15
 **Licencia:** MIT
